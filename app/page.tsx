@@ -1,12 +1,11 @@
 'use client';
 
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchHabitsThunk } from "../features/habit/habitSlice";
-import { fetchRegisterUser, fetchLoginUser, addUser } from "../features/user/userSlice";
+import { addUser, fetchLoginUserThunk, fetchRegisterUserThunk } from "../features/user/userSlice";
 import type { RootState, AppDispatch } from '../Redux/store';
-import type { Habit } from '../features/habit/habitSlice';
-import Habits from './habits';
+import Habits from '@/app/habits';
 
 export default function Home() {
     const dispatch = useDispatch<AppDispatch>();
@@ -20,7 +19,11 @@ export default function Home() {
     useEffect(() => {
         const token = localStorage.getItem('habitToken');
         if (token) {
+            console.log('Token found in localStorage:', token);
             dispatch(addUser({ token, username: '' }));
+        } else {
+            // Si no hay token, asegurarse de que no haya usuario en el estado
+            dispatch(addUser(null));
         }
     }, [dispatch]);
 
@@ -31,64 +34,72 @@ export default function Home() {
         }
     }, [user, dispatch]);
 
+    // Efecto para limpiar sesión si no hay token
+    useEffect(() => {
+        const currentToken = localStorage.getItem('habitToken');
+        if (!currentToken && user) {
+            console.log('Token eliminado, cerrando sesión');
+            dispatch(addUser(null));
+        }
+    }, [user, dispatch]);
+
     const handleLogin = () => {
-        dispatch(fetchLoginUser({ username, password }));
+        if (!username || !password) return;
+        dispatch(fetchLoginUserThunk({ username, password }));
     };
 
     const handleRegister = () => {
-        dispatch(fetchRegisterUser({ username, password }));
+        if (!username || !password) return;
+        dispatch(fetchRegisterUserThunk({ username, password }));
     };
 
     return (
         <div className="flex flex-col items-center min-h-screen p-8 pb-20 sm:p-20 font-sans bg-gray-100">
-            {!user ? (
-                <div className="w-full max-w-md p-4 bg-white rounded-lg shadow-md">
-                    <h1 className="text-2xl font-bold mb-4">Login / Register</h1>
+            {user ? (
+                <Habits habits={habits} />
+            ) : (
+                <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-md mt-20">
+                    <h1 className="mb-6 text-2xl font-bold text-black">Habits Tracker</h1>
 
                     <div className="mb-4">
-                        <label className="block text-sm font-medium text-gray-700">Username</label>
+                        <label className="mb-1 block text-sm font-medium text-gray-700">Username</label>
                         <input
                             type="text"
                             value={username}
                             onChange={(e) => setUsername(e.target.value)}
-                            className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm text-black"
+                            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 sm:text-sm"
                         />
                     </div>
 
                     <div className="mb-4">
-                        <label className="block text-sm font-medium text-gray-700">Password</label>
+                        <label className="mb-1 block text-sm font-medium text-gray-700">Password</label>
                         <input
                             type="password"
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
-                            className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm text-black"
+                            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 sm:text-sm"
                         />
                     </div>
 
-                    <div className="flex space-x-4">
+                    {userError && <p className="mb-4 text-sm text-red-500">{userError}</p>}
+
+                    <div className="flex gap-3">
                         <button
                             onClick={handleLogin}
-                            disabled={userStatus === 'loading'}
-                            className="px-4 py-2 bg-blue-500 text-white rounded-md disabled:bg-gray-400"
+                            disabled={userStatus === "loading"}
+                            className="rounded-md bg-blue-500 px-4 py-2 text-white hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-60"
                         >
-                            {userStatus === 'loading' ? 'Loading...' : 'Login'}
+                            {userStatus === "loading" ? "Loading..." : "Login"}
                         </button>
                         <button
                             onClick={handleRegister}
-                            disabled={userStatus === 'loading'}
-                            className="px-4 py-2 bg-green-500 text-white rounded-md disabled:bg-gray-400"
+                            disabled={userStatus === "loading"}
+                            className="rounded-md bg-green-500 px-4 py-2 text-white hover:bg-green-600 disabled:cursor-not-allowed disabled:opacity-60"
                         >
-                            {userStatus === 'loading' ? 'Loading...' : 'Register'}
+                            {userStatus === "loading" ? "Loading..." : "Register"}
                         </button>
                     </div>
-                    {userError && (
-                        <div className="mt-4 p-2 bg-red-100 border border-red-400 text-red-700 rounded">
-                            {userError}
-                        </div>
-                    )}
                 </div>
-            ) : (
-                <Habits habits={habits}/>
             )}
         </div>
     );

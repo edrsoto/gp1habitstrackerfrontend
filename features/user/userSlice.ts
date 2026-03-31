@@ -1,12 +1,12 @@
 import { createSlice, createAsyncThunk, PayloadAction } from "@reduxjs/toolkit";
-
-interface User {
+import { fetchRegisterUser, fetchLoginUser } from "./userAPI";
+interface user {
     token: string;
     username: string;
 }
 
-interface UserState {
-    user: User | null;
+interface userState {
+    user: user | null;
     status: 'idle' | 'loading' | 'succeeded' | 'failed';
     error: string | null;
 }
@@ -16,24 +16,17 @@ interface userThunk {
     password: string;
 }
 
-const initialState: UserState = {
+const initialState: userState = {
     user: null,
     status: 'idle',
     error: null,
 };
 
-export const fetchRegisterUser = createAsyncThunk(
+export const fetchRegisterUserThunk = createAsyncThunk(
     "user/fetchRegisterUser",
     async ({username, password}:userThunk, { rejectWithValue }) => {
         try {
-            const response = await fetch(`http://localhost:3001/users/register`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({ username, password }),
-            });
-            
+            const response = await fetchRegisterUser(username, password);
             if (!response.ok) {
                 return rejectWithValue("Failed to register user");
             }
@@ -44,24 +37,17 @@ export const fetchRegisterUser = createAsyncThunk(
                 token: data.token,
                 username: username
             };
-        } catch (error) {
+        } catch {
             return rejectWithValue("Network error");
         }
     }
 );
 
-export const fetchLoginUser = createAsyncThunk(
+export const fetchLoginUserThunk = createAsyncThunk(
     "user/fetchLoginUser",
     async ({username, password}:userThunk, { rejectWithValue }) => {
         try {
-            const response = await fetch(`http://localhost:3001/users/login`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({ username, password }),
-            });
-            
+            const response = await fetchLoginUser(username, password);
             if (!response.ok) {
                 return rejectWithValue("Failed to login user");
             }
@@ -72,7 +58,7 @@ export const fetchLoginUser = createAsyncThunk(
                 token: data.token,
                 username: username
             };
-        } catch (error) {
+        } catch {
             return rejectWithValue("Network error");
         }
     }
@@ -82,7 +68,7 @@ const userSlice = createSlice({
     name: "user",
     initialState,
     reducers: {
-        addUser: (state, action: PayloadAction<User | null>) => {
+        addUser: (state, action: PayloadAction<user | null>) => {
             state.user = action.payload;
         },
         clearUser: (state) => {
@@ -94,31 +80,31 @@ const userSlice = createSlice({
     extraReducers: (builder) => {
         builder
             // Register cases
-            .addCase(fetchRegisterUser.pending, (state) => {
+            .addCase(fetchRegisterUserThunk.pending, (state) => {
                 state.status = "loading";
                 state.error = null;
             })
-            .addCase(fetchRegisterUser.fulfilled, (state, action) => {
+            .addCase(fetchRegisterUserThunk.fulfilled, (state, action) => {
                 state.status = "succeeded";
                 state.user = action.payload;
                 state.error = null;
             })
-            .addCase(fetchRegisterUser.rejected, (state, action) => {
+            .addCase(fetchRegisterUserThunk.rejected, (state, action) => {
                 state.status = "failed";
                 state.user = null;
                 state.error = action.payload as string;
             })
             // Login cases
-            .addCase(fetchLoginUser.pending, (state) => {
+            .addCase(fetchLoginUserThunk.pending, (state) => {
                 state.status = "loading";
                 state.error = null;
             })
-            .addCase(fetchLoginUser.fulfilled, (state, action) => {
+            .addCase(fetchLoginUserThunk.fulfilled, (state, action) => {
                 state.status = "succeeded";
                 state.user = action.payload;
                 state.error = null;
             })
-            .addCase(fetchLoginUser.rejected, (state, action) => {
+            .addCase(fetchLoginUserThunk.rejected, (state, action) => {
                 state.status = "failed";
                 state.user = null;
                 state.error = action.payload as string;

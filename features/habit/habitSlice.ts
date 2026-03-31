@@ -7,7 +7,8 @@ export type Habit = {
     createdAt: string;
     days: number;
     lastDone: Date;
-    lastUpdate: Date;
+    lastUpdated: Date;
+    startedAt: Date;
 }
 
 type markAsDoneThunkParams = {
@@ -39,34 +40,39 @@ export const fetchHabitsThunk = createAsyncThunk("habit/fetchHabits", async (tok
     if (!response.ok) {
         return rejectWithValue("Failed to fetch habits");
     }
+
     return responseJson;
 });
 
-export const markAsDoneThunk = createAsyncThunk("habit/markAsDone", async ({ habitId, token }: markAsDoneThunkParams, { rejectWithValue }) => {
-    const response = await fetch(`http://localhost:3001/habits/markasdone/${habitId}`, {
-        method: "PATCH",
-        headers: { Authorization: 'Bearer ' + token }
-    });
-    const responseJson = await response.json();
-    if (!response.ok) {
-        return rejectWithValue("Failed to mark habit as done");
-    } else if (responseJson.message.toString() === "Habit restarted") {
-        return rejectWithValue(responseJson.message);
-    } else {
-        return responseJson.message;
-    }
+export const fetchAddHabitThunk = createAsyncThunk(
+    "habit/fetchAddHabit",
+    async ({ token, title, description }: addHabitThunkParams, { rejectWithValue }) => {
+
+            const response = await fetchAddHabit(token, title, description);
+            const responseJson = await response.json();
+            if (!response.ok) {
+                return rejectWithValue("Failed to add habit");
+            }else if (responseJson.message.toString() === "Error creating habit") {
+                return rejectWithValue(responseJson.message);
+            } else {
+                return responseJson.token;
+            }
 });
 
-export const fetchAddHabitThunk = createAsyncThunk("habit/fetchAddHabit", async ({ token, title, description }: addHabitThunkParams, { rejectWithValue }) => {
-    const response = await fetchAddHabit(token, title, description);
-    const responseJson = await response.json();
-    if (!response.ok) {
-        return rejectWithValue("Failed to add Habit");
-    } else if (responseJson.message.toString() === "Error creating habit") {
-        return rejectWithValue(responseJson.message);
-    } else {
-        return responseJson.token;
-    }
+export const markAsDoneThunk = createAsyncThunk("habit/markAsDone", async ({ habitId, token }: markAsDoneThunkParams, { rejectWithValue }) => {
+
+        const habitsResponse = await fetch(`https://gp1habitstrackerbackend-ash9rw3ym-ess-projects-ecec6cc8.vercel.app/habits/markAsDone/${habitId}`, {
+            method: 'PATCH',
+            headers: { Authorization: 'Bearer ' + token },
+        });
+        const responseJson = await habitsResponse.json();
+        if (!habitsResponse.ok) {
+            return rejectWithValue("Failed to mark habit as done");
+        } else if (responseJson.message.toString() === "Habit restarted") {
+            return rejectWithValue(responseJson.message);
+        } else {
+            return rejectWithValue(responseJson.message);
+        }
 });
 
 const habitSlice = createSlice({
@@ -88,9 +94,8 @@ const habitSlice = createSlice({
             .addCase(fetchHabitsThunk.fulfilled, (state, action) => {
                 state.habits = action.payload;
             })
-            .addCase(markAsDoneThunk.pending, (state, action) => {
-                state.status[action.meta.arg.habitId] = "pending";
-                state.error[action.meta.arg.habitId] = null;
+            .addCase(fetchAddHabitThunk.fulfilled, (state, action) => {
+                state.habits.push(action.payload);
             })
             .addCase(markAsDoneThunk.fulfilled, (state, action) => {
                 state.status[action.meta.arg.habitId] = "success";
@@ -99,9 +104,9 @@ const habitSlice = createSlice({
             .addCase(markAsDoneThunk.rejected, (state, action) => {
                 state.status[action.meta.arg.habitId] = "failed";
                 state.error[action.meta.arg.habitId] = action.payload as string;
-            });
+            })
     }
 });
 
-export const { addHabits} = habitSlice.actions;
+export const { addHabits, addHabit, removeHabit } = habitSlice.actions;
 export default habitSlice.reducer;
