@@ -26,7 +26,7 @@ export const fetchRegisterUserThunk = createAsyncThunk(
     "user/fetchRegisterUser",
     async ({username, password}:userThunk, { rejectWithValue }) => {
         try {
-            const response = await fetchRegisterUser(username, password);
+            const response = await fetch(`https://gp1habitstrackerbackend.vercel.app/users/register`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({username, password})});
             if (!response.ok) {
                 return rejectWithValue("Failed to register user");
             }
@@ -47,7 +47,7 @@ export const fetchLoginUserThunk = createAsyncThunk(
     "user/fetchLoginUser",
     async ({username, password}:userThunk, { rejectWithValue }) => {
         try {
-            const response = await fetchLoginUser(username, password);
+            const response = await fetch(`https://gp1habitstrackerbackend.vercel.app/users/login`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({username, password})});
             if (!response.ok) {
                 return rejectWithValue("Failed to login user");
             }

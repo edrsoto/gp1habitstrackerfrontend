@@ -35,13 +35,20 @@ const initialState: HabitState = {
 }
 
 export const fetchHabitsThunk = createAsyncThunk("habit/fetchHabits", async (token: string, { rejectWithValue }) => {
-    const response = await fetchHabits(token);
-    const responseJson = await response.json();
-    if (!response.ok) {
+    try {
+        const url = `https://gp1habitstrackerbackend.vercel.app/habits/`;
+        const response = await fetch(url, {
+            method: "GET",
+            headers: { Authorization: 'Bearer ' + token }
+        });
+        const responseJson = await response.json();
+        if (!response.ok) {
+            return rejectWithValue("Failed to fetch habits");
+        }
+        return responseJson;
+    } catch (error) {
         return rejectWithValue("Failed to fetch habits");
     }
-
-    return responseJson;
 });
 
 export const fetchAddHabitThunk = createAsyncThunk(
@@ -60,19 +67,31 @@ export const fetchAddHabitThunk = createAsyncThunk(
 });
 
 export const markAsDoneThunk = createAsyncThunk("habit/markAsDone", async ({ habitId, token }: markAsDoneThunkParams, { rejectWithValue }) => {
-
-        const habitsResponse = await fetch(`https://gp1habitstrackerbackend-ash9rw3ym-ess-projects-ecec6cc8.vercel.app/habits/markAsDone/${habitId}`, {
-            method: 'PATCH',
-            headers: { Authorization: 'Bearer ' + token },
+    // Usar el backend de producción que tiene el endpoint markasdone
+    console.log('Marking habit as done, Habit ID:', habitId);
+    
+    try {
+        const url = `https://gp1habitstrackerbackend.vercel.app/habits/markasdone/${habitId}`;
+        console.log('Marking habit as done, URL:', url);
+        console.log('Token:', token ? 'Present' : 'Missing');
+        
+        const response = await fetch(url, {
+            method: "PATCH",
+            headers: { Authorization: 'Bearer ' + token }
         });
-        const responseJson = await habitsResponse.json();
-        if (!habitsResponse.ok) {
+        const responseJson = await response.json();
+        console.log('Mark as done response:', responseJson);
+        
+        if (!response.ok) {
             return rejectWithValue("Failed to mark habit as done");
         } else if (responseJson.message.toString() === "Habit restarted") {
             return rejectWithValue(responseJson.message);
         } else {
-            return rejectWithValue(responseJson.message);
+            return responseJson.message;
         }
+    } catch (error) {
+        return rejectWithValue("Failed to mark habit as done");
+    }
 });
 
 const habitSlice = createSlice({

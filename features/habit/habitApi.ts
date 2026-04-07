@@ -1,4 +1,4 @@
-const BASE_URL = "https://gp1habitstrackerbackend-ash9rw3ym-ess-projects-ecec6cc8.vercel.app";
+const BASE_URL = "https://gp1habitstrackerbackend.vercel.app";
 
 export const fetchHabits = async (token: string) => {
     const response = await fetch(`${BASE_URL}/habits`, {

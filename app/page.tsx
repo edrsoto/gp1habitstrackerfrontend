@@ -25,6 +25,9 @@ export default function Home() {
             // Si no hay token, asegurarse de que no haya usuario en el estado
             dispatch(addUser(null));
         }
+        
+        // Limpiar datos de simulación local al iniciar
+        localStorage.removeItem('localHabits');
     }, [dispatch]);
 
     useEffect(() => {
